@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retirement Savings Calculator (UGX)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the calculator appearance */
+        body { font-family: 'Inter', sans-serif; background-color: #f7f9fc; }
+        .container { max-width: 900px; }
+        .input-cell, .result-cell { 
+            padding: 10px 15px; 
+            border-radius: 8px; 
+            margin-bottom: 8px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .input-cell { background-color: #ffffff; border: 1px solid #e2e8f0; }
+        .input-cell input { text-align: right; width: 50%; outline: none; border: none; font-weight: 600; }
+        .result-cell { background-color: #e0f2f1; font-weight: 700; border: 1px solid #478e88; }
+        .result-cell.final { background-color: #cce7e5; color: #0f766e; }
+        .header { background-color: #0f766e; color: white; padding: 12px; border-radius: 8px; margin-bottom: 15px; }
+        .section-header { font-weight: 700; color: #0f766e; margin-top: 1.5rem; margin-bottom: 1rem; border-bottom: 2px solid #0f766e; padding-bottom: 5px; }
+        .label { font-weight: 500; color: #374151; }
+        .ugx-label { font-weight: 600; color: #0f766e; }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+    <div class="container mx-auto shadow-xl bg-white rounded-xl p-6 sm:p-10">
+        <div class="header text-2xl font-bold text-center">
+            UGX Retirement Savings Adequacy Calculator
+        </div>
+
+        <!-- Section 1: Input Variables -->
+        <div class="section-header">1. Input Variables (Edit Your Plan)</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Col 1: Financial Inputs -->
+            <div>
+                <div class="input-cell">
+                    <label for="currentSavings" class="label">Current Retirement Saving (B5)</label>
+                    <input type="number" id="currentSavings" value="25000000" oninput="calculate()">
+                    <span class="ugx-label">UGX</span>
+                </div>
+                <div class="input-cell">
+                    <label for="grossMonthlySalary" class="label">Gross Monthly Salary (B6)</label>
+                    <input type="number" id="grossMonthlySalary" value="3000000" oninput="calculate()">
+                    <span class="ugx-label">UGX</span>
+                </div>
+                <div class="input-cell">
+                    <label for="netMonthlyIncome" class="label text-red-600 font-bold">Net Monthly Income (B13)</label>
+                    <input type="number" id="netMonthlyIncome" value="2048000" oninput="calculate()">
+                    <span class="ugx-label">UGX</span>
+                </div>
+                <div class="input-cell">
+                    <label for="monthlySavingsPercentage" class="label">Monthly Savings % (B12)</label>
+                    <input type="number" id="monthlySavingsPercentage" value="15" oninput="calculate()">
+                    <span class="ugx-label">%</span>
+                </div>
+            </div>
+
+            <!-- Col 2: Age and Rate Inputs -->
+            <div>
+                <div class="input-cell">
+                    <label for="currentAge" class="label">Current Age (B7)</label>
+                    <input type="number" id="currentAge" value="40" oninput="calculate()">
+                    <span class="ugx-label">Yrs</span>
+                </div>
+                <div class="input-cell">
+                    <label for="targetRetireAge" class="label">Target Retirement Age (B8)</label>
+                    <input type="number" id="targetRetireAge" value="55" oninput="calculate()">
+                    <span class="ugx-label">Yrs</span>
+                </div>
+                <div class="input-cell">
+                    <label for="annualInterestRate" class="label">Annual Interest Rate (B9)</label>
+                    <input type="number" id="annualInterestRate" value="10" oninput="calculate()">
+                    <span class="ugx-label">%</span>
+                </div>
+                <div class="input-cell">
+                    <label for="annualInflationRate" class="label">Annual Inflation Rate (B10)</label>
+                    <input type="number" id="annualInflationRate" value="4.0" oninput="calculate()">
+                    <span class="ugx-label">%</span>
+                </div>
+                <div class="input-cell">
+                    <label for="targetReplacementRatio" class="label">Target Replacement Ratio (B11)</label>
+                    <input type="number" id="targetReplacementRatio" value="75" oninput="calculate()">
+                    <span class="ugx-label">%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Intermediate Calculations -->
+        <div class="section-header">2. Intermediate Calculations</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="result-cell">
+                <span class="label">Years Until Retirement (E5)</span>
+                <span id="yearsUntilRetirement" class="text-right"></span>
+            </div>
+            <div class="result-cell">
+                <span class="label">Monthly Savings Amt (E6)</span>
+                <span id="monthlySavingsAmount" class="text-right"></span>
+            </div>
+            <div class="result-cell">
+                <span class="label">Future Value of Net Income (E7)</span>
+                <span id="futureNetIncome" class="text-right"></span>
+            </div>
+            <div class="result-cell">
+                <span class="label">Req. Monthly Withdrawal (E8)</span>
+                <span id="requiredMonthlyWithdrawal" class="text-right"></span>
+            </div>
+        </div>
+
+        <!-- Section 3: Final Projection -->
+        <div class="section-header">3. Final Adequacy Projection</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="result-cell final col-span-1 sm:col-span-2">
+                <span class="label text-lg">Total Savings Balance by Retirement (H5)</span>
+                <span id="totalSavingsBalance" class="text-right text-xl"></span>
+            </div>
+            <div class="result-cell final">
+                <span class="label">Age at Retirement (B8)</span>
+                <span id="targetRetireAgeDisplay" class="text-right text-xl"></span>
+            </div>
+            
+            <div class="result-cell final col-span-1 sm:col-span-2">
+                <span class="label text-lg">Years Drawing to Zero (H6)</span>
+                <span id="yearsDrawingToZero" class="text-right text-xl"></span>
+            </div>
+            <div class="result-cell final">
+                <span class="label">**Age at Last Payout (H7)**</span>
+                <span id="ageAtLastPayout" class="text-right text-xl"></span>
+            </div>
+        </div>
+        
+        <div class="mt-8 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+            <h3 class="font-bold text-yellow-800">Adequacy Note:</h3>
+            <p class="text-sm text-yellow-700">The **Age at Last Payout** (H7) must be greater than your expected lifespan (e.g., 75 or 80) for a comfortable retirement. If the number is low, consider increasing your savings percentage (B12) or your retirement age (B8).</p>
+        </div>
+
+    </div>
+
+    <script>
+        // Helper function for formatting currency
+        const formatter = new Intl.NumberFormat('en-UG', {
+            style: 'currency',
+            currency: 'UGX',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+
+        const formatUGX = (value) => {
+            if (isNaN(value)) return 'UGX 0';
+            return formatter.format(Math.round(value));
+        };
+
+        const getInputValue = (id) => {
+            let value = parseFloat(document.getElementById(id).value);
+            return isNaN(value) ? 0 : value;
+        };
+
+        const updateOutput = (id, value, isCurrency = true, decimals = 0) => {
+            const element = document.getElementById(id);
+            if (isCurrency) {
+                element.textContent = formatUGX(value);
+            } else {
+                element.textContent = value.toFixed(decimals);
+            }
+        };
+        
+        // --- Financial Functions Replication (for H5 and H6) ---
+
+        /**
+         * Replicates Excel's FV (Future Value) calculation.
+         * FV(rate, nper, pmt, pv, type)
+         * Note: Payments (pmt) and present value (pv) must be negative when calculating savings accumulation.
+         */
+        const fv = (rate, nper, pmt, pv, type) => {
+            if (rate === 0) return -(pv + pmt * nper);
+
+            // Convert annual rate to monthly rate
+            const monthlyRate = rate / 12;
+
+            // Calculate FV of an annuity (regular payments)
+            const fvAnnuity = pmt * (Math.pow(1 + monthlyRate, nper) - 1) / monthlyRate * (1 + monthlyRate * type);
+
+            // Calculate FV of the principal (lump sum)
+            const fvPrincipal = pv * Math.pow(1 + monthlyRate, nper);
+
+            // Total FV is the sum of both components
+            return -(fvAnnuity + fvPrincipal);
+        };
+        
+        /**
+         * Replicates Excel's NPER (Number of Periods) for loan/withdrawal calculation.
+         * NPER(rate, pmt, pv, [fv], [type])
+         * Used here to calculate how many periods the accumulated fund (pv) will last 
+         * when making regular withdrawals (pmt) at a real rate.
+         */
+        const nper = (rate, pmt, pv, fv = 0, type = 0) => {
+            if (rate === 0) return -(pv + fv) / pmt;
+            
+            // Logarithmic formula for NPER
+            const numerator = Math.log((pmt * (1 + rate * type) - fv * rate) / (pmt * (1 + rate * type) + pv * rate));
+            const denominator = Math.log(1 + rate);
+            
+            return numerator / denominator;
+        };
+
+
+        // --- Main Calculation Function ---
+        const calculate = () => {
+            // 1. Get Inputs (Divide by 100 for percentages)
+            const B5 = getInputValue('currentSavings');
+            const B7 = getInputValue('currentAge');
+            const B8 = getInputValue('targetRetireAge');
+            const B9 = getInputValue('annualInterestRate') / 100;
+            const B10 = getInputValue('annualInflationRate') / 100;
+            const B11 = getInputValue('targetReplacementRatio') / 100;
+            const B12 = getInputValue('monthlySavingsPercentage') / 100;
+            const B13 = getInputValue('netMonthlyIncome');
+
+            // --- Section 2: Intermediate Calculations ---
+
+            // E5: Years Until Retirement = B8 - B7
+            const E5 = B8 - B7;
+            updateOutput('yearsUntilRetirement', E5, false, 0);
+
+            // E6: Monthly Savings Amount = B13 * B12
+            const E6 = B13 * B12;
+            updateOutput('monthlySavingsAmount', E6);
+
+            // E7: Future Value of Net Income = B13 * ((1 + B10) ^ E5)
+            const E7 = B13 * Math.pow((1 + B10), E5);
+            updateOutput('futureNetIncome', E7);
+
+            // E8: Required Monthly Withdrawal (Initial) = E7 * B11
+            const E8 = E7 * B11;
+            updateOutput('requiredMonthlyWithdrawal', E8);
+
+            // --- Section 3: Final Projection ---
+
+            // H5: Total Savings Balance by Retirement = FV(B9/12, E5*12, -E6, -B5, 0)
+            const nperMonths = E5 * 12;
+            const H5 = fv(B9, nperMonths, -E6, -B5, 0);
+            updateOutput('totalSavingsBalance', H5);
+            
+            // H6: Years Drawing to Zero (Approx.)
+            // Real Annual Rate = (((1 + B9) / (1 + B10)) - 1)
+            const realRate = ((1 + B9) / (1 + B10)) - 1;
+            // Real Monthly Rate: Convert the effective annual real rate to an effective monthly real rate
+            const realMonthlyRate = Math.pow(1 + realRate, 1/12) - 1;
+            
+            // Calculate number of months the money lasts
+            // Note: PMT is the withdrawal amount, entered as positive here because PV (H5) is positive.
+            const pmtWithdrawal = E8; 
+            
+            let H6_months = 0;
+
+            if (realMonthlyRate === 0) {
+                 // Simple interest/withdrawal case if real rate is zero
+                H6_months = H5 / pmtWithdrawal;
+            } else {
+                // Use the NPER function: NPER(rate, pmt, pv, fv, type)
+                H6_months = nper(realMonthlyRate, pmtWithdrawal, -H5, 0, 0); 
+            }
+            
+            const H6 = H6_months / 12;
+            
+            // Handle edge case where real rate or savings is too small
+            if (isNaN(H6) || H6 <= 0) {
+                 updateOutput('yearsDrawingToZero', 0, false, 1);
+            } else {
+                 updateOutput('yearsDrawingToZero', H6, false, 1);
+            }
+            
+            
+            // H7: Age at Last Payout = B8 + H6
+            const H7 = B8 + (H6 > 0 ? H6 : 0);
+            updateOutput('ageAtLastPayout', H7, false, 1);
+            
+            // Display static retirement age
+            document.getElementById('targetRetireAgeDisplay').textContent = B8 + ' Years';
+
+        };
+
+        // Run calculation on load
+        window.onload = calculate;
+    </script>
+</body>
+</html>
